@@ -711,6 +711,18 @@
   .mission-card{margin:2px 0 10px;padding:12px 14px;border-radius:16px;display:flex;align-items:center;gap:12px;
     background:linear-gradient(135deg,#FFF6D6,#FFE8F1);border:2px dashed #F5B83D;animation:titleIn .5s cubic-bezier(.34,1.56,.64,1) both}
   .mission-card[hidden]{display:none}
+  .mission-card.rescue{background:linear-gradient(135deg,#FFE9DC,#FFE0E8);border-color:#F2683C}
+  .mission-card.rescue .mc-tag{color:#C2410C}
+  .mission-ov.rescue{background:radial-gradient(circle at 50% 42%,#FFF4EC 0%,#FFC9A6 50%,#F59A7A 100%)}
+  .week-row{display:flex;gap:6px;margin:10px 0 6px}
+  .week-row .wk{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;background:#F8F3EF}
+  .week-row .wk b{font-size:11px;font-weight:800;color:#A99A92}
+  .week-row .wk i{font-style:normal;font-size:16px;line-height:1.1;min-height:18px}
+  .week-row .wk.ok{background:#FFF0F6} .week-row .wk.ok b{color:#D6336C}
+  .week-row .wk.rescued{background:#FFEBDD} .week-row .wk.rescued b{color:#C2410C}
+  .week-row .wk.miss{background:#F5F1EE} .week-row .wk.miss i{opacity:.75}
+  .week-row .wk.today{box-shadow:inset 0 0 0 2px #F48FB1;background:#fff}
+  .week-row .wk.rest i,.week-row .wk.unknown i{font-size:11px;color:#B6A9A1;font-weight:800}
   .mission-card .mc-emo{font-size:34px;line-height:1;flex:0 0 auto}
   .mission-card .mc-body{flex:1 1 auto;min-width:0}
   .mission-card .mc-tag{display:block;font-size:12px;font-weight:900;color:#C2410C}
@@ -1097,6 +1109,7 @@
           </div>
           <div class="dex" id="stars"></div>
           <div class="star-side">
+            <div class="week-row" id="weekRow" aria-label="이번 주 달성표"></div>
             <p class="star-hint" id="starHint" role="status" aria-live="polite">오늘 할 일을 모두 체크하면 티니핑이 한 마리 찾아와 도감에 쏙 들어와요 ✨</p>
             <div class="star-meta">
               <span class="count">목표 <select class="goal" id="goal" aria-label="목표 요정 수"></select></span>
@@ -1115,6 +1128,7 @@
         <div class="star-right">
           <div class="sub-head"><span class="sub-title">오늘 할 일</span><span class="card-sub" id="todoCount"></span></div>
           <div class="todo-done-banner" id="todoDoneBanner" hidden role="status"></div>
+          <div class="mission-card rescue" id="rescueCard" hidden role="status"></div>
           <div class="mission-card" id="missionCard" hidden role="status"></div>
           <ul class="todo-grid" id="todoList"></ul>
           <button class="mini hold-btn todo-add-lock" id="todoAddLock" type="button" title="부모용: 2초 길게 눌러 할 일을 추가합니다.">🔒 할 일 추가 (부모용 · 2초 길게)</button>
@@ -1410,10 +1424,24 @@
     });
     return out;
   }
+  /* 연속·도감·달성표·미션처럼 '하루 기록'은, 이 기기와 다른 기기가 둘 다 바꿨으면 서버(먼저 저장된 쪽)를 믿는다.
+     → 오래된 화면으로 열린 기기가 부모가 고친 연속 일수나 다른 기기의 완료 기록을 되돌리지 못한다.
+     달성표(history)는 날짜별로 합친다. */
+  var GUARDED = ['streak', 'streakBreak', 'mission', 'pass', 'rescueWeek', 'autoStickerDate', 'historyStart'];
   function mergeState(b, l, sv){
     var out = mergeObj(b, l, sv);
     ['events', 'todos', 'memos'].forEach(function(k){ out[k] = mergeList(b && b[k], l[k], sv[k]); });
     out.stars = mergeObj(b && b.stars, l.stars, sv.stars || {});
+    if (b){
+      GUARDED.forEach(function(k){
+        if (!same(sv[k], b[k]) && !same(l[k], b[k])) out[k] = clone(sv[k]);   // 둘 다 바뀜 → 서버
+      });
+      if (!same(sv.stars, b.stars) && !same(l.stars, b.stars)) out.stars = clone(sv.stars || {});
+    }
+    var h = {};
+    [sv.history, l.history].forEach(function(x){ if (x && typeof x === 'object') Object.keys(x).forEach(function(d){ if (x[d]) h[d] = x[d]; }); });
+    if (b && b.history && l.history) Object.keys(b.history).forEach(function(d){ if (!l.history[d] && same(sv.history && sv.history[d], b.history[d])) delete h[d]; });  // 이 기기에서 취소한 날
+    out.history = h;
     return out;
   }
 
@@ -1655,6 +1683,7 @@
     }
     $('stars').innerHTML = html;
     renderStreak(false);
+    renderWeek();
     $('starHead').textContent = '모은 티니핑 ' + s.count + ' / ' + goal + '마리';
     if (document.activeElement !== $('goal')) $('goal').value = String(goal);
   }
@@ -2157,7 +2186,122 @@
     if (bump){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   }
   /* 오늘 다 끝냄 → 연속 +1 (하루 한 번). 되돌릴 수 있게 이전 값을 기억한다 */
+  /* ---------------- 📅 이번 주 달성표 ----------------
+     state.history['YYYY-MM-DD'] = 1(다 함) | 'r'(연속 살리기로 이어 붙인 날). 70일만 남긴다. */
+  function addDays(iso, n){ var d = parseIso(iso); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return isoOf(d); }
+  function weekStartIso(iso){ var d = parseIso(iso || todayIso()); return addDays(iso || todayIso(), -d.getDay()); }   // 일요일부터
+  function markHistory(day, v){
+    if (!state.history || typeof state.history !== 'object') state.history = {};
+    if (v) state.history[day] = v; else delete state.history[day];
+    var cut = addDays(todayIso(), -70);
+    Object.keys(state.history).forEach(function(d){ if (d < cut) delete state.history[d]; });
+  }
+  function renderWeek(){
+    var el = $('weekRow'); if (!el || !state) return;
+    if (!state.historyStart){ state.historyStart = todayIso(); }
+    var today = todayIso(), ws = weekStartIso(today), h = state.history || {}, names = ['일', '월', '화', '수', '목', '금', '토'];
+    var html = '';
+    for (var i = 0; i < 7; i++){
+      var d = addDays(ws, i), v = h[d], cls = '', ico = '';
+      if (v === 'r'){ cls = 'rescued'; ico = '🔥'; }
+      else if (v){ cls = 'ok'; ico = i === 0 ? '🎁' : '✅'; }
+      else if (d === today){ cls = 'today'; ico = (i === 0 ? '🎁' : '⬜'); }
+      else if (d > today){ cls = 'future'; ico = ''; }
+      else if (d < state.historyStart){ cls = 'unknown'; ico = '·'; }
+      else if (i === 0){ cls = 'rest'; ico = '쉼'; }
+      else { cls = 'miss'; ico = '❌'; }
+      html += '<span class="wk ' + cls + '" title="' + d + '"><b>' + names[i] + '</b><i>' + ico + '</i></span>';
+    }
+    el.innerHTML = html;
+  }
+
+  /* ---------------- 🔥 연속 살리기 미션 ----------------
+     월~토 중 딱 하루를 놓쳐 연속이 끊겼을 때(2일 이상 이어지던 연속), 그다음 날 한 번 기회:
+     특별 미션을 해내면 놓친 날을 🔥로 이어 붙이고 연속이 그대로 이어진다. 한 주(일~토)에 한 번만. */
+  var RESCUES = [
+    ['💪', '스쿼트 20번 + 제자리 뛰기 20번'], ['📚', '책 2권 읽고 줄거리를 가족에게 말해 주기'], ['🧹', '내 방 5분 동안 깨끗이 정리하기'],
+    ['🍽', '엄마 아빠 집안일 2가지 돕기'], ['🔤', '영어 한마디 3개 외워서 말하기'], ['✍️', '가족에게 고마운 마음 편지 쓰기'],
+    ['🧺', '빨래 개기 5개 + 양말 짝 맞추기'], ['🎹', '피아노(또는 좋아하는 연습) 15분 더 하기']
+  ];
+  function challengeDaysBetween(a, b){   // a 다음 날부터 b 전날까지, 일요일 뺀 날 목록
+    var out = [], d = addDays(a, 1), guard = 0;
+    while (d < b && guard++ < 40){ if (!isSunday(d)) out.push(d); d = addDays(d, 1); }
+    return out;
+  }
+  function detectBreak(){
+    var st = state && state.streak;
+    if (!st || !st.last || !ISO_DAY_RE.test(String(st.last))) return false;
+    var n = parseInt(st.count, 10) || 0, today = todayIso();
+    if (n < 2 || st.last >= today) return false;
+    var missed = challengeDaysBetween(st.last, today);
+    if (missed.length !== 1) return false;
+    var br = state.streakBreak;
+    if (br && br.missed === missed[0]) return false;
+    state.streakBreak = {count: n, last: st.last, missed: missed[0], found: today};
+    return true;
+  }
+  function rescueAvailable(){
+    var br = state && state.streakBreak, today = todayIso();
+    if (!br || br.used || !br.missed) return false;
+    if (state.rescueWeek === weekStartIso(today)) return false;           // 이번 주에 이미 썼음
+    var deadline = br.missed, guard = 0;                                   // 놓친 날 다음 '도전일'까지만
+    do { deadline = addDays(deadline, 1); } while (isSunday(deadline) && guard++ < 3);
+    return today > br.missed && today <= deadline;
+  }
+  function todaysRescue(){ var r = seededRand('rescue' + todayIso()); return RESCUES[(r() * RESCUES.length) | 0]; }
+  function renderRescue(){
+    var el = $('rescueCard'); if (!el) return;
+    if (!rescueAvailable()){ el.hidden = true; return; }
+    var m = todaysRescue(), br = state.streakBreak;
+    var dn = ['일', '월', '화', '수', '목', '금', '토'][parseIso(br.missed).getDay()];
+    el.hidden = false;
+    el.innerHTML = '<span class="mc-emo">🔥</span><span class="mc-body"><span class="mc-tag">연속 살리기 미션! ' + dn + '요일을 놓쳐서 🔥 ' + br.count + '일 연속이 끊겼어요</span>'
+      + '<span class="mc-text">' + m[0] + ' ' + esc(m[1]) + '</span></span><button type="button" class="mc-do">다 했어요!</button>';
+  }
+  function completeRescue(){
+    var br = state.streakBreak; if (!br || !rescueAvailable()) return;
+    if (!confirm('"' + todaysRescue()[1] + '" 정말 했어요?')) return;
+    var today = todayIso(), doneToday = state.streak && state.streak.last === today;
+    var add = (doneToday && !isSunday(today)) ? 1 : 0;
+    state.streak = {count: br.count + add, last: doneToday ? today : br.missed, prevCount: br.count, prevLast: br.missed};
+    br.used = true; state.rescueWeek = weekStartIso(today);
+    markHistory(br.missed, 'r');
+    save(); renderStreak(true); renderRescue(); renderWeek();
+    romiChime(true); sparkBurst($('rescueCard') || $('streak'), 20, 2.4);
+    romiSay('🔥 연속을 살렸어요!', '🔥 ' + (br.count + add) + '일 연속 이어 가기! ' + (doneToday ? '' : '오늘 할 일도 꼭 끝내요'), 6000);
+    starNote('🔥 연속 살리기 성공! ' + (br.count + add) + '일 연속' + (doneToday ? '' : ' — 오늘 할 일을 다 하면 +1'), true);
+  }
+  function showRescuePopup(){
+    var m = todaysRescue(), br = state.streakBreak;
+    var ov = document.createElement('div');
+    ov.className = 'mission-ov rescue';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '연속 살리기 미션: ' + m[1]);
+    ov.innerHTML = '<div class="mo-bolt">🔥</div><div class="mo-title">연속 살리기 미션!</div>'
+      + '<div class="mo-sub">하루를 놓쳐서 🔥 ' + br.count + '일 연속이 끊겼어요. 이 미션을 하면 다시 이어져요!</div>'
+      + '<div class="mo-emo">' + m[0] + '</div><div class="mo-text">' + esc(m[1]) + '</div>'
+      + '<div class="mo-sub">기회는 한 주에 한 번이에요</div>'
+      + '<div class="mo-btns"><button type="button" class="mo-later">이따 할게요</button><button type="button" class="mo-done">다 했어요!</button></div>';
+    document.body.appendChild(ov);
+    stingSound('go'); romiChime(true);
+    function close(){ ov.classList.add('out'); setTimeout(function(){ if (ov.parentNode) ov.parentNode.removeChild(ov); }, 420); }
+    ov.querySelector('.mo-later').addEventListener('click', close);
+    ov.querySelector('.mo-done').addEventListener('click', function(){ close(); setTimeout(completeRescue, 450); });
+  }
+  var RESCUE_SEEN_KEY = 'family-dashboard-rescue-popup';
+  function checkRescue(){
+    if (!state || !booted) return;
+    if (detectBreak()) save({debounce: true});
+    renderRescue();
+    if (!rescueAvailable() || document.hidden || danceRun || praiseShowing) return;
+    if (document.querySelector('.catch-ov, .fm-ov, .mission-ov, .praise-ov')) return;
+    var seen = null; try{ seen = localStorage.getItem(RESCUE_SEEN_KEY); }catch(e){}
+    if (seen === todayIso()) return;
+    try{ localStorage.setItem(RESCUE_SEEN_KEY, todayIso()); }catch(e){}
+    showRescuePopup();
+  }
+
   function streakUp(){
+    detectBreak();                      // 새로 시작하기 전에 '끊긴 연속'을 기억해 둔다 (살리기 미션용)
     var today = todayIso();
     var st = state.streak && typeof state.streak === 'object' ? state.streak : {};
     if (st.last === today) return parseInt(st.count, 10) || 0;
@@ -2187,6 +2331,7 @@
 
     if (toDone && allTodosDone() && !(state.streak && state.streak.last === today)){
       var sn = streakUp();
+      markHistory(today, 1); renderWeek(); renderRescue();
       if (!awardedToday && state.stars.count < starGoal()){
         var idx = state.stars.count;
         state.stars.count += 1;
@@ -2207,6 +2352,7 @@
 
     if (!toDone && (awardedToday || (state.streak && state.streak.last === today))){
       streakDown();
+      markHistory(today, 0); renderWeek();
       if (awardedToday){
         state.stars.count = Math.max(0, state.stars.count - 1);
         setRare(state.stars.count, false);
@@ -4017,6 +4163,10 @@
     onLongPress($('praiseBtn').parentNode, '#praiseBtn', function(){ openPraiseSender(); });
     setInterval(checkPraise, 3000);
     setInterval(checkMission, 20000);
+    setInterval(checkRescue, 20000);
+    setTimeout(checkRescue, 2000);
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) setTimeout(checkRescue, 700); });
+    $('rescueCard').addEventListener('click', function(e){ if (e.target.closest('.mc-do')) completeRescue(); });
     setTimeout(checkMission, 2500);
     document.addEventListener('visibilitychange', function(){ if (!document.hidden) setTimeout(checkMission, 900); });
     $('missionCard').addEventListener('click', function(e){
