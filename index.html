@@ -3198,7 +3198,9 @@
   }
 
   /* ---------------- 🎮 게임 고르기 ---------------- */
-  function openGameMenu(){
+  var gameTest = false;   // 부모님 길게 누르기로 연 테스트 모드: 잠금 무시, 기록 저장 안 함
+  function openGameMenu(test){
+    gameTest = !!test;
     if (gameLocked()){ starNote('🔒 오늘 할 일을 다 하면 게임이 열려요!', false); return; }
     var old = document.querySelector('.fm-ov'); if (old && old.parentNode) old.parentNode.removeChild(old);
     var ov = document.createElement('div');
@@ -3209,7 +3211,7 @@
       + '<div class="fm-list">'
       + '<button type="button" class="gm-btn" data-g="ttok"><span class="gm-emo">🍡</span><span><b>떡 먹은 티니핑 찾기</b><span>똑같은 티니핑들이 섞여요! 떡 먹은 친구를 찾아요 · 최고 ' + b1 + '단계</span></span></button>'
       + '<button type="button" class="gm-btn" data-g="snack"><span class="gm-emo">🍓</span><span><b>로미의 간식 받기</b><span>떨어지는 간식을 받아먹어요 · 최고 ' + b2 + '점</span></span></button>'
-      + '</div><div class="fm-foot"></div></div>';
+      + '</div><div class="fm-foot">' + (gameTest ? '🧪 테스트 모드 · 기록은 저장되지 않아요' : '') + '</div></div>';
     document.body.appendChild(ov);
     function close(){ if (ov.parentNode) ov.parentNode.removeChild(ov); }
     ov.querySelector('.fm-x').addEventListener('click', close);
@@ -3372,11 +3374,11 @@
       }
     }
     function over(){
-      var reached = level, prev = (state.ttokBest && state.ttokBest.score) || 0, isBest = reached > prev;
+      var reached = level, prev = (state.ttokBest && state.ttokBest.score) || 0, isBest = !gameTest && reached > prev;
       if (isBest){ state.ttokBest = {score: reached, at: todayIso()}; save(); bestEl.textContent = '최고 ' + reached + '단계'; }
       var p = ov.querySelector('.g-over');
       p.querySelector('.g-big').textContent = reached + '단계';
-      p.querySelector('.g-msg').textContent = isBest ? '🏆 새 최고 기록! 눈이 정말 좋아요 👀' : '최고 기록은 ' + prev + '단계예요. 다시 도전!';
+      p.querySelector('.g-msg').textContent = isBest ? '🏆 새 최고 기록! 눈이 정말 좋아요 👀' : (gameTest ? '🧪 테스트라 기록은 저장 안 했어요' : '최고 기록은 ' + prev + '단계예요. 다시 도전!');
       p.hidden = false;
       stingSound('end'); if (isBest) romiChime(true);
     }
@@ -3406,7 +3408,7 @@
     {e: '🍡', v: 1, w: 34}, {e: '🍓', v: 1, w: 24}, {e: '💖', v: 2, w: 14}, {e: '⭐', v: 5, w: 4}
   ];
   var gameRun = null;
-  function gameLocked(){ return !allTodosDone(); }
+  function gameLocked(){ return !gameTest && !allTodosDone(); }
   function startGame(){
     if (gameRun || !document.body) return;
     if (gameLocked()){ starNote('🔒 오늘 할 일을 다 하면 게임이 열려요!', false); return; }
@@ -3569,11 +3571,11 @@
     }
     function over(){
       running = false; cancelAnimationFrame(raf); draw();
-      var prev = (state.gameBest && state.gameBest.score) || 0, isBest = g.score > prev;
+      var prev = (state.gameBest && state.gameBest.score) || 0, isBest = !gameTest && g.score > prev;
       if (isBest){ state.gameBest = {score: g.score, at: todayIso()}; save(); bestEl.textContent = '최고 ' + g.score + '점'; }
       var p = ov.querySelector('.g-over');
       p.querySelector('.g-big').textContent = g.score + '점';
-      p.querySelector('.g-msg').textContent = isBest ? '🏆 새 최고 기록! 로미가 배불러요 😋' : (g.score >= prev * 0.8 && prev ? '조금만 더 하면 최고 기록이에요! (' + prev + '점)' : '로미가 맛있게 먹었어요! 최고 기록은 ' + prev + '점');
+      p.querySelector('.g-msg').textContent = isBest ? '🏆 새 최고 기록! 로미가 배불러요 😋' : gameTest ? '🧪 테스트라 기록은 저장 안 했어요' : (g.score >= prev * 0.8 && prev ? '조금만 더 하면 최고 기록이에요! (' + prev + '점)' : '로미가 맛있게 먹었어요! 최고 기록은 ' + prev + '점');
       p.hidden = false;
       stingSound('end'); if (isBest) romiChime(true);
     }
@@ -4512,7 +4514,8 @@
     /* 로미 쓰다듬기 · 오늘의 율동 */
     $('romiFaceWrap').addEventListener('click', romiPet);
     $('romiDance').addEventListener('click', function(){ unlockAudio(); startDance(); });
-    $('romiGame').addEventListener('click', function(){ unlockAudio(); openGameMenu(); });
+    $('romiGame').addEventListener('click', function(){ if (Date.now() < holdSuppressUntil) return; unlockAudio(); openGameMenu(false); });
+    onLongPress($('romiGame').parentNode, '#romiGame', function(){ unlockAudio(); openGameMenu(true); });
     setTimeout(prepareDance, 1500);     // 율동 음악을 미리 만들어 둔다
     $('romiFaceWrap').setAttribute('role', 'button');
     $('romiFaceWrap').setAttribute('aria-label', '로미 쓰다듬기');
