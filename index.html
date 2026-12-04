@@ -704,6 +704,27 @@
   .game-panel .g-items{font-size:clamp(15px,3.6vmin,19px);font-weight:800;color:#5B2340;line-height:1.8}
   .game-panel button{border:none;font:inherit;font-weight:900;font-size:20px;padding:14px 26px;border-radius:16px;background:#F03E7E;color:#fff;cursor:pointer;box-shadow:0 5px 16px rgba(240,62,126,.35)}
   .game-panel .g-big{font-size:clamp(44px,12vmin,72px);font-weight:900;color:#D6336C;line-height:1}
+  /* 🍡 떡 먹은 티니핑 찾기 */
+  .tk-ov{position:fixed;inset:0;z-index:10000;overflow:hidden;-webkit-user-select:none;user-select:none;
+    background:radial-gradient(circle at 50% 45%,#FFF6FA 0%,#FFE0EE 55%,#F3D6F7 100%);animation:ovIn .3s ease both}
+  .tk-stage{position:absolute;left:0;right:0;top:46%;height:0}
+  .tk-ch{position:absolute;top:0;width:var(--cs);height:var(--cs);margin:calc(var(--cs) / -2) 0 0 calc(var(--cs) / -2);border-radius:50%;
+    background:#fff center/cover no-repeat;box-shadow:0 0 0 5px #fff,0 0 0 9px #F9C9DE,0 12px 24px rgba(170,70,120,.25);cursor:pointer;will-change:transform}
+  .tk-ch.pick{box-shadow:0 0 0 5px #fff,0 0 0 9px #F48FB1,0 0 26px 8px rgba(244,143,177,.6),0 12px 24px rgba(170,70,120,.25)}
+  .tk-ch .tk-cheek{position:absolute;left:50%;bottom:-8%;transform:translateX(-50%);font-size:calc(var(--cs) * .34);line-height:1;opacity:0;transition:opacity .2s}
+  .tk-ch.show .tk-cheek{opacity:1}
+  .tk-ch .tk-say{position:absolute;left:50%;top:-34%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(14px,3.4vmin,18px);font-weight:900;
+    background:#fff;color:#C2255C;padding:5px 10px;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.1);opacity:0;transition:opacity .2s}
+  .tk-ch.say .tk-say{opacity:1}
+  .tk-ch.no .tk-say{color:#6B7A99}
+  .tk-ttok{position:absolute;font-size:56px;line-height:1;pointer-events:none;z-index:5}
+  .tk-msg{position:absolute;left:0;right:0;top:16%;text-align:center;font-size:clamp(20px,5vmin,32px);font-weight:900;color:#A23B72;text-shadow:0 2px 0 #fff;padding:0 16px;word-break:keep-all}
+  .tk-shadow{position:absolute;top:calc(var(--cs) * .62);width:calc(var(--cs) * .8);height:12px;margin-left:calc(var(--cs) * -.4);border-radius:50%;background:rgba(160,60,110,.16)}
+  .game-menu .gm-btn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:none;font:inherit;cursor:pointer;
+    background:#FFF5F9;border-radius:16px;padding:16px}
+  .game-menu .gm-btn b{display:block;font-size:18px;color:#C2255C}
+  .game-menu .gm-btn span{display:block;font-size:13px;color:#8A6B7B;margin-top:2px}
+  .game-menu .gm-emo{font-size:40px;line-height:1}
   .fm-ov{position:fixed;inset:0;z-index:9995;background:rgba(60,40,55,.42);display:flex;align-items:center;justify-content:center;padding:16px}
   .fm-box{background:#FFFDF9;border-radius:22px;width:min(460px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;
     box-shadow:0 20px 50px rgba(0,0,0,.25);overflow:hidden}
@@ -1119,7 +1140,7 @@
               </div>
             </div>
             <button class="romi-dance romi-mail" id="praiseBox" type="button" title="받은 칭찬 다시 보기" hidden>💌 <span id="praiseCount">0</span></button>
-            <button class="romi-dance" id="romiGame" type="button" title="로미의 간식 받기 게임 (오늘 할 일을 다 하면 열려요)">🎮 게임</button>
+            <button class="romi-dance" id="romiGame" type="button" title="게임 (오늘 할 일을 다 하면 열려요)">🎮 게임</button>
             <button class="romi-dance" id="romiDance" type="button" title="요정 친구랑 오늘의 율동 따라 하기">💃 춤추자</button>
             <button class="romi-sound" id="romiSound" type="button" aria-pressed="true"
                     aria-label="로미 소리 켜기·끄기" title="로미 소리">🔊</button>
@@ -1861,7 +1882,7 @@
     /* 이 기기 첫 실행: 지금 있는 칭찬(없으면 빈 목록)만 본 것으로 치고, 그 뒤에 오는 칭찬부터 띄운다 */
     if (!seen){ markPraiseSeen(list.map(function(p){ return p.id; })); return; }
     renderPraiseBox();
-    if (!list.length || praiseShowing || danceRun || gameRun) return;
+    if (!list.length || praiseShowing || danceRun || gameRun || ttokRun) return;
     if (document.hidden) return;              // 화면이 꺼져 있거나 다른 앱을 보는 중이면, 다시 볼 때 띄운다
     if (document.querySelector('.catch-ov, .fm-ov')) return;
     var cut = Date.now() - 7 * 24 * 3600 * 1000;
@@ -2056,7 +2077,7 @@
     if (!state || !booted) return;
     renderMission();
     if (!missionArrived() || (missionState() && missionState().done)) return;
-    if (document.hidden || danceRun || gameRun || praiseShowing || document.querySelector('.catch-ov, .fm-ov, .mission-ov, .praise-ov')) return;
+    if (document.hidden || danceRun || gameRun || ttokRun || praiseShowing || document.querySelector('.catch-ov, .fm-ov, .mission-ov, .praise-ov')) return;
     var seen = null; try{ seen = localStorage.getItem(MISSION_SEEN_KEY); }catch(e){}
     if (seen === todayIso()) return;                      // 이 기기에서 오늘 이미 띄웠으면 카드로만
     try{ localStorage.setItem(MISSION_SEEN_KEY, todayIso()); }catch(e){}
@@ -2309,7 +2330,7 @@
     if (!state || !booted) return;
     if (detectBreak()) save({debounce: true});
     renderRescue();
-    if (!rescueAvailable() || document.hidden || danceRun || gameRun || praiseShowing) return;
+    if (!rescueAvailable() || document.hidden || danceRun || gameRun || ttokRun || praiseShowing) return;
     if (document.querySelector('.catch-ov, .fm-ov, .mission-ov, .praise-ov')) return;
     var seen = null; try{ seen = localStorage.getItem(RESCUE_SEEN_KEY); }catch(e){}
     if (seen === todayIso()) return;
@@ -3174,6 +3195,207 @@
     }
     ov.querySelector('.dance-x').addEventListener('click', function(e){ e.stopPropagation(); close(); });
     tick();
+  }
+
+  /* ---------------- 🎮 게임 고르기 ---------------- */
+  function openGameMenu(){
+    if (gameLocked()){ starNote('🔒 오늘 할 일을 다 하면 게임이 열려요!', false); return; }
+    var old = document.querySelector('.fm-ov'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    var ov = document.createElement('div');
+    ov.className = 'fm-ov game-menu';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '게임 고르기');
+    var b1 = (state.ttokBest && state.ttokBest.score) || 0, b2 = (state.gameBest && state.gameBest.score) || 0;
+    ov.innerHTML = '<div class="fm-box"><div class="fm-head"><b>🎮 어떤 게임 할까요?</b><button type="button" class="fm-x" aria-label="닫기">✕</button></div>'
+      + '<div class="fm-list">'
+      + '<button type="button" class="gm-btn" data-g="ttok"><span class="gm-emo">🍡</span><span><b>떡 먹은 티니핑 찾기</b><span>똑같은 티니핑들이 섞여요! 떡 먹은 친구를 찾아요 · 최고 ' + b1 + '단계</span></span></button>'
+      + '<button type="button" class="gm-btn" data-g="snack"><span class="gm-emo">🍓</span><span><b>로미의 간식 받기</b><span>떨어지는 간식을 받아먹어요 · 최고 ' + b2 + '점</span></span></button>'
+      + '</div><div class="fm-foot"></div></div>';
+    document.body.appendChild(ov);
+    function close(){ if (ov.parentNode) ov.parentNode.removeChild(ov); }
+    ov.querySelector('.fm-x').addEventListener('click', close);
+    ov.addEventListener('click', function(e){
+      if (e.target === ov){ close(); return; }
+      var b = e.target.closest('[data-g]'); if (!b) return;
+      close();
+      if (b.getAttribute('data-g') === 'ttok') startTtokGame(); else startGame();
+    });
+  }
+
+  /* ---------------- 🍡 떡 먹은 티니핑 찾기 ----------------
+     똑같은 티니핑 여러 마리 중 한 마리가 떡을 냠! 먹은 뒤 서로 자리를 바꾸며 섞인다.
+     겹치면서 앞뒤로 지나가니 눈을 떼면 안 된다. 떡 먹은 친구를 맞히면 다음 단계(더 많이·더 빨리, 4·5마리로).
+     하트 3개, 틀리면 하나씩 준다. 최고 단계는 가족 모두에게 저장. (직접 만든 게임) */
+  var ttokRun = null;
+  function startTtokGame(){
+    if (ttokRun || gameRun || !document.body) return;
+    var vis = FAIRIES.filter(function(f){ return !f.hidden; });
+    var ov = document.createElement('div');
+    ov.className = 'tk-ov';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '떡 먹은 티니핑 찾기');
+    var best = (state.ttokBest && state.ttokBest.score) || 0;
+    ov.innerHTML = '<div class="game-hud"><span class="g-score">1단계</span><span class="g-lives">💖💖💖</span><span class="g-best">최고 ' + best + '단계</span></div>'
+      + '<div class="tk-msg"></div><div class="tk-stage"></div>'
+      + '<div class="game-panel g-start"><h2>🍡 떡 먹은 티니핑 찾기</h2>'
+      +   '<p>똑같은 티니핑 중 한 친구가 떡을 냠! 먹어요.<br>친구들이 섞이는 동안 눈을 떼지 말고<br><b>떡 먹은 친구</b>를 찾아 눌러 주세요!</p>'
+      +   '<div class="g-items">맞히면 다음 단계 · 점점 빨라지고 친구가 늘어나요<br>틀리면 하트가 하나 줄어요 (하트 3개)</div>'
+      +   '<button type="button" class="g-go">시작!</button></div>'
+      + '<div class="game-panel g-over" hidden><h2>게임 끝!</h2><div class="g-big">1단계</div><p class="g-msg"></p><button type="button" class="g-again">한 번 더!</button></div>'
+      + '<button type="button" class="game-x">나가기 ✕</button>';
+    document.body.appendChild(ov);
+    var stage = ov.querySelector('.tk-stage'), msg = ov.querySelector('.tk-msg');
+    var lvEl = ov.querySelector('.g-score'), livesEl = ov.querySelector('.g-lives'), bestEl = ov.querySelector('.g-best');
+    var alive = true, timers = [], chars = [], picking = false, level = 1, lives = 3, eater = 0, face = null, cs = 100;
+    function wait(ms){ return new Promise(function(r){ timers.push(setTimeout(r, ms)); }); }
+    function W(){ return window.innerWidth; }
+    function slotX(i, n){ var w = W(), gap = Math.min(w / (n + 0.4), cs * 1.45); return w / 2 + (i - (n - 1) / 2) * gap; }
+    function cfg(){
+      var n = level < 4 ? 3 : (level < 8 ? 4 : 5);
+      return {n: n, swaps: Math.min(4 + level, 16), ms: Math.max(230, 640 - level * 45)};
+    }
+    function say(c, txt, cls){
+      var el = c.el.querySelector('.tk-say'); el.textContent = txt;
+      c.el.classList.remove('no'); if (cls) c.el.classList.add(cls);
+      c.el.classList.add('say');
+    }
+    function build(n){
+      stage.innerHTML = ''; chars = [];
+      cs = Math.max(78, Math.min(150, Math.min(W() / (n + 1), window.innerHeight * 0.22)));
+      ov.style.setProperty('--cs', cs + 'px');
+      for (var i = 0; i < n; i++){
+        var sh = document.createElement('div'); sh.className = 'tk-shadow'; sh.style.left = slotX(i, n) + 'px';
+        stage.appendChild(sh);
+        var el = document.createElement('div');
+        el.className = 'tk-ch';
+        el.style.backgroundImage = 'url("' + face.img + '")';
+        el.style.left = slotX(i, n) + 'px';
+        el.innerHTML = '<span class="tk-cheek">🍡</span><span class="tk-say"></span>';
+        stage.appendChild(el);
+        var c = {el: el, slot: i, id: i};
+        (function(c){ el.addEventListener('click', function(){ choose(c); }); })(c);
+        chars.push(c);
+      }
+    }
+    function bounce(el, h){ try{ el.animate([{transform:'translateY(0)'},{transform:'translateY(' + (-h) + 'px)'},{transform:'translateY(0)'}], {duration: 420, easing: 'ease-out'}); }catch(e){} }
+    function feed(c){
+      /* 떡이 날아가 한 친구가 냠! */
+      var t = document.createElement('div'); t.className = 'tk-ttok'; t.textContent = '🍡';
+      var r = c.el.getBoundingClientRect();
+      t.style.left = (window.innerWidth / 2 - 28) + 'px'; t.style.top = (window.innerHeight * 0.26) + 'px';
+      ov.appendChild(t);
+      var dx = r.left + r.width / 2 - window.innerWidth / 2, dy = r.top + r.height * 0.6 - window.innerHeight * 0.26 - 28;
+      try{ t.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 - 70) + 'px) scale(1.1)', offset: .5},{transform:'translate(' + dx + 'px,' + dy + 'px) scale(.4)'}], {duration: 750, easing: 'ease-in', fill: 'forwards'}); }catch(e){}
+      return wait(760).then(function(){
+        if (t.parentNode) t.parentNode.removeChild(t);
+        c.el.classList.add('show'); say(c, '냠냠! 😋');
+        bounce(c.el, 26);
+        try{ var ac = audioCtx(); if (ac){ tone(ac, 'triangle', 660, ac.currentTime + 0.01, 0.12, 0.08); tone(ac, 'triangle', 990, ac.currentTime + 0.14, 0.14, 0.08); } }catch(e){}
+        return wait(1300);
+      }).then(function(){ c.el.classList.remove('show', 'say'); return wait(350); });
+    }
+    function swap(a, b, ms, n){
+      var xa = slotX(a.slot, n), xb = slotX(b.slot, n);
+      var front = Math.random() < 0.5 ? a : b, back = front === a ? b : a;
+      front.el.style.zIndex = 3; back.el.style.zIndex = 1;
+      function anim(c, from, to, isFront){
+        var dx = to - from, lift = isFront ? cs * 0.22 : -cs * 0.22, sc = isFront ? 1.08 : 0.9;
+        try{
+          return c.el.animate([
+            {transform: 'translate(0,0) scale(1)'},
+            {transform: 'translate(' + dx / 2 + 'px,' + lift + 'px) scale(' + sc + ')', offset: .5},
+            {transform: 'translate(' + dx + 'px,0) scale(1)'}
+          ], {duration: ms, easing: 'ease-in-out', fill: 'forwards'});
+        }catch(e){ return null; }
+      }
+      var an1 = anim(a, xa, xb, front === a), an2 = anim(b, xb, xa, front === b);
+      return wait(ms + 10).then(function(){
+        var t = a.slot; a.slot = b.slot; b.slot = t;
+        a.el.style.left = slotX(a.slot, n) + 'px'; b.el.style.left = slotX(b.slot, n) + 'px';
+        try{ if (an1) an1.cancel(); if (an2) an2.cancel(); }catch(e){}   // 자리를 옮긴 뒤 애니메이션을 지워 깜빡임 없이
+        a.el.style.zIndex = b.el.style.zIndex = 2;
+      });
+    }
+    function shuffle(k){
+      var c = cfg(), n = c.n, chain = Promise.resolve(), lastPair = '';
+      for (var i = 0; i < k; i++){
+        chain = chain.then(function(){
+          if (!alive) return;
+          var a, b, key, guard = 0;
+          do { a = (Math.random() * n) | 0; b = (Math.random() * n) | 0; key = Math.min(a, b) + '-' + Math.max(a, b); }
+          while ((a === b || key === lastPair) && guard++ < 20);
+          lastPair = key;
+          var ca = chars.filter(function(x){ return x.slot === a; })[0], cb = chars.filter(function(x){ return x.slot === b; })[0];
+          try{ var ac = audioCtx(); if (ac) tone(ac, 'sine', 420 + Math.random() * 180, ac.currentTime + 0.01, 0.06, 0.04); }catch(e){}
+          return swap(ca, cb, c.ms, n);
+        });
+      }
+      return chain;
+    }
+    function round(){
+      if (!alive) return;
+      var c = cfg();
+      lvEl.textContent = level + '단계';
+      face = vis[(Math.random() * vis.length) | 0];
+      build(c.n);
+      eater = (Math.random() * c.n) | 0;
+      msg.textContent = '어떤 ' + face.name + '이(가) 떡을 먹을까? 잘 봐요! 👀';
+      picking = false;
+      wait(700).then(function(){ return feed(chars[eater]); })
+        .then(function(){ msg.textContent = '섞는다~ 눈 떼지 마요! 🌀'; return shuffle(c.swaps); })
+        .then(function(){
+          if (!alive) return;
+          msg.textContent = '떡 먹은 친구는 누구일까요? 눌러 보세요!';
+          picking = true;
+          chars.forEach(function(x){ x.el.classList.add('pick'); });
+        });
+    }
+    function choose(c){
+      if (!picking || !alive) return;
+      picking = false;
+      chars.forEach(function(x){ x.el.classList.remove('pick'); });
+      var right = c.id === eater, real = chars[eater];
+      if (right){
+        c.el.classList.add('show'); say(c, '맞아, 내가 먹었지! 😋'); bounce(c.el, 34);
+        msg.textContent = '🎉 정답! 다음 단계로!';
+        stingSound('go'); sparkBurst(c.el, 14, 1.8);
+        level++;
+        wait(1600).then(round);
+      } else {
+        say(c, '나 아니야~ 🙅', 'no');
+        lives--;
+        livesEl.textContent = '💖'.repeat(Math.max(0, lives)) + '🤍'.repeat(3 - Math.max(0, lives));
+        stingSound('freeze');
+        wait(700).then(function(){
+          real.el.classList.add('show'); say(real, '나였지롱! 😋'); bounce(real.el, 26);
+          msg.textContent = lives > 0 ? '아쉬워요! 이 친구가 먹었어요. 다시 해 봐요!' : '아쉬워요!';
+          return wait(1800);
+        }).then(function(){ if (lives > 0) round(); else over(); });
+      }
+    }
+    function over(){
+      var reached = level, prev = (state.ttokBest && state.ttokBest.score) || 0, isBest = reached > prev;
+      if (isBest){ state.ttokBest = {score: reached, at: todayIso()}; save(); bestEl.textContent = '최고 ' + reached + '단계'; }
+      var p = ov.querySelector('.g-over');
+      p.querySelector('.g-big').textContent = reached + '단계';
+      p.querySelector('.g-msg').textContent = isBest ? '🏆 새 최고 기록! 눈이 정말 좋아요 👀' : '최고 기록은 ' + prev + '단계예요. 다시 도전!';
+      p.hidden = false;
+      stingSound('end'); if (isBest) romiChime(true);
+    }
+    function play(){
+      level = 1; lives = 3; livesEl.textContent = '💖💖💖';
+      ov.querySelector('.g-start').hidden = true; ov.querySelector('.g-over').hidden = true;
+      round();
+    }
+    function close(){
+      alive = false; timers.forEach(clearTimeout); ttokRun = null;
+      window.removeEventListener('resize', onResize);
+      if (ov.parentNode) ov.parentNode.removeChild(ov);
+    }
+    function onResize(){ var n = chars.length; if (!n) return; chars.forEach(function(c){ c.el.style.left = slotX(c.slot, n) + 'px'; }); }
+    window.addEventListener('resize', onResize);
+    ov.querySelector('.g-go').addEventListener('click', play);
+    ov.querySelector('.g-again').addEventListener('click', play);
+    ov.querySelector('.game-x').addEventListener('click', close);
+    ttokRun = {close: close};
   }
 
   /* ---------------- 🎮 로미의 간식 받기 ----------------
@@ -4290,7 +4512,7 @@
     /* 로미 쓰다듬기 · 오늘의 율동 */
     $('romiFaceWrap').addEventListener('click', romiPet);
     $('romiDance').addEventListener('click', function(){ unlockAudio(); startDance(); });
-    $('romiGame').addEventListener('click', function(){ unlockAudio(); startGame(); });
+    $('romiGame').addEventListener('click', function(){ unlockAudio(); openGameMenu(); });
     setTimeout(prepareDance, 1500);     // 율동 음악을 미리 만들어 둔다
     $('romiFaceWrap').setAttribute('role', 'button');
     $('romiFaceWrap').setAttribute('aria-label', '로미 쓰다듬기');
