@@ -702,6 +702,8 @@
   .game-panel h2{margin:0;font-size:clamp(28px,7vmin,46px);font-weight:900;color:#C2255C;text-shadow:0 2px 0 #fff}
   .game-panel p{margin:0;font-size:clamp(15px,3.6vmin,19px);font-weight:700;color:#7A3A5C;line-height:1.55;word-break:keep-all}
   .game-panel .g-items{font-size:clamp(15px,3.6vmin,19px);font-weight:800;color:#5B2340;line-height:1.8}
+  .g-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .game-panel button.g-quit{background:#fff;color:#A23B72;box-shadow:0 4px 12px rgba(162,59,114,.18)}
   .game-panel button{border:none;font:inherit;font-weight:900;font-size:20px;padding:14px 26px;border-radius:16px;background:#F03E7E;color:#fff;cursor:pointer;box-shadow:0 5px 16px rgba(240,62,126,.35)}
   .game-panel .g-big{font-size:clamp(44px,12vmin,72px);font-weight:900;color:#D6336C;line-height:1}
   /* 🍡 떡 먹은 티니핑 찾기 */
@@ -3241,7 +3243,7 @@
       +   '<p>똑같은 티니핑 중 한 친구가 떡을 냠! 먹어요.<br>친구들이 섞이는 동안 눈을 떼지 말고<br><b>떡 먹은 친구</b>를 찾아 눌러 주세요!</p>'
       +   '<div class="g-items">맞히면 다음 단계 · 점점 빨라지고 친구가 늘어나요<br>틀리면 하트가 하나 줄어요 (하트 3개)</div>'
       +   '<button type="button" class="g-go">시작!</button></div>'
-      + '<div class="game-panel g-over" hidden><h2>게임 끝!</h2><div class="g-big">1단계</div><p class="g-msg"></p><button type="button" class="g-again">한 번 더!</button></div>'
+      + '<div class="game-panel g-over" hidden><h2>게임 끝!</h2><div class="g-big">1단계</div><p class="g-msg"></p><div class="g-btns"><button type="button" class="g-quit">그만하기</button><button type="button" class="g-again">한 번 더!</button></div></div>'
       + '<button type="button" class="game-x">나가기 ✕</button>';
     document.body.appendChild(ov);
     var stage = ov.querySelector('.tk-stage'), msg = ov.querySelector('.tk-msg');
@@ -3397,6 +3399,7 @@
     ov.querySelector('.g-go').addEventListener('click', play);
     ov.querySelector('.g-again').addEventListener('click', play);
     ov.querySelector('.game-x').addEventListener('click', close);
+    ov.querySelector('.g-quit').addEventListener('click', close);
     ttokRun = {close: close};
   }
 
@@ -3422,7 +3425,7 @@
       +   '<p>손가락을 왼쪽·오른쪽으로 움직여서<br>떨어지는 간식을 로미에게 먹여 주세요!</p>'
       +   '<div class="g-items">🍡 🍓 +1 · 💖 +2 · ⭐ +5 · 티니핑 친구 +10<br>⛈ 먹구름은 피하세요! (하트 3개)</div>'
       +   '<button type="button" class="g-go">시작!</button></div>'
-      + '<div class="game-panel g-over" hidden><h2>게임 끝!</h2><div class="g-big">0점</div><p class="g-msg"></p><button type="button" class="g-again">한 번 더!</button></div>'
+      + '<div class="game-panel g-over" hidden><h2>게임 끝!</h2><div class="g-big">0점</div><p class="g-msg"></p><div class="g-btns"><button type="button" class="g-quit">그만하기</button><button type="button" class="g-again">한 번 더!</button></div></div>'
       + '<button type="button" class="game-x">나가기 ✕</button>';
     document.body.appendChild(ov);
     var cv = ov.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -3601,6 +3604,7 @@
     ov.querySelector('.g-go').addEventListener('click', function(){ unlockAudio(); play(); });
     ov.querySelector('.g-again').addEventListener('click', play);
     ov.querySelector('.game-x').addEventListener('click', close);
+    ov.querySelector('.g-quit').addEventListener('click', close);
     gameRun = {close: close};
     reset(); draw();
   }
