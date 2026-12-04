@@ -688,6 +688,22 @@
     background:#FFF5F9;border-radius:14px;padding:12px 14px}
   .pb-from{font-size:12px;font-weight:800;color:#B5719A}
   .pb-msg{font-size:17px;font-weight:900;color:#C2255C;word-break:keep-all}
+  /* 🎮 로미의 간식 받기 */
+  .game-ov{position:fixed;inset:0;z-index:10000;background:#FCE7F1;touch-action:none;-webkit-user-select:none;user-select:none;animation:ovIn .3s ease both}
+  .game-ov canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .game-hud{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:12px 14px;pointer-events:none}
+  .game-hud .g-score{font-size:22px;font-weight:900;color:#C2255C;background:rgba(255,255,255,.85);padding:6px 14px;border-radius:999px}
+  .game-hud .g-lives{font-size:22px;letter-spacing:2px}
+  .game-hud .g-best{margin-left:auto;font-size:13px;font-weight:800;color:#8A3B62;background:rgba(255,255,255,.7);padding:6px 10px;border-radius:999px}
+  .game-x{position:absolute;right:12px;bottom:12px;border:none;background:rgba(255,255,255,.85);color:#A23B72;font:inherit;font-weight:800;font-size:14px;padding:9px 14px;border-radius:12px;cursor:pointer;z-index:2}
+  .game-panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;
+    background:rgba(255,240,247,.82);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+  .game-panel[hidden]{display:none}
+  .game-panel h2{margin:0;font-size:clamp(28px,7vmin,46px);font-weight:900;color:#C2255C;text-shadow:0 2px 0 #fff}
+  .game-panel p{margin:0;font-size:clamp(15px,3.6vmin,19px);font-weight:700;color:#7A3A5C;line-height:1.55;word-break:keep-all}
+  .game-panel .g-items{font-size:clamp(15px,3.6vmin,19px);font-weight:800;color:#5B2340;line-height:1.8}
+  .game-panel button{border:none;font:inherit;font-weight:900;font-size:20px;padding:14px 26px;border-radius:16px;background:#F03E7E;color:#fff;cursor:pointer;box-shadow:0 5px 16px rgba(240,62,126,.35)}
+  .game-panel .g-big{font-size:clamp(44px,12vmin,72px);font-weight:900;color:#D6336C;line-height:1}
   .fm-ov{position:fixed;inset:0;z-index:9995;background:rgba(60,40,55,.42);display:flex;align-items:center;justify-content:center;padding:16px}
   .fm-box{background:#FFFDF9;border-radius:22px;width:min(460px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;
     box-shadow:0 20px 50px rgba(0,0,0,.25);overflow:hidden}
@@ -1103,6 +1119,7 @@
               </div>
             </div>
             <button class="romi-dance romi-mail" id="praiseBox" type="button" title="받은 칭찬 다시 보기" hidden>💌 <span id="praiseCount">0</span></button>
+            <button class="romi-dance" id="romiGame" type="button" title="로미의 간식 받기 게임 (오늘 할 일을 다 하면 열려요)">🎮 게임</button>
             <button class="romi-dance" id="romiDance" type="button" title="요정 친구랑 오늘의 율동 따라 하기">💃 춤추자</button>
             <button class="romi-sound" id="romiSound" type="button" aria-pressed="true"
                     aria-label="로미 소리 켜기·끄기" title="로미 소리">🔊</button>
@@ -1844,7 +1861,7 @@
     /* 이 기기 첫 실행: 지금 있는 칭찬(없으면 빈 목록)만 본 것으로 치고, 그 뒤에 오는 칭찬부터 띄운다 */
     if (!seen){ markPraiseSeen(list.map(function(p){ return p.id; })); return; }
     renderPraiseBox();
-    if (!list.length || praiseShowing || danceRun) return;
+    if (!list.length || praiseShowing || danceRun || gameRun) return;
     if (document.hidden) return;              // 화면이 꺼져 있거나 다른 앱을 보는 중이면, 다시 볼 때 띄운다
     if (document.querySelector('.catch-ov, .fm-ov')) return;
     var cut = Date.now() - 7 * 24 * 3600 * 1000;
@@ -2039,7 +2056,7 @@
     if (!state || !booted) return;
     renderMission();
     if (!missionArrived() || (missionState() && missionState().done)) return;
-    if (document.hidden || danceRun || praiseShowing || document.querySelector('.catch-ov, .fm-ov, .mission-ov, .praise-ov')) return;
+    if (document.hidden || danceRun || gameRun || praiseShowing || document.querySelector('.catch-ov, .fm-ov, .mission-ov, .praise-ov')) return;
     var seen = null; try{ seen = localStorage.getItem(MISSION_SEEN_KEY); }catch(e){}
     if (seen === todayIso()) return;                      // 이 기기에서 오늘 이미 띄웠으면 카드로만
     try{ localStorage.setItem(MISSION_SEEN_KEY, todayIso()); }catch(e){}
@@ -2292,7 +2309,7 @@
     if (!state || !booted) return;
     if (detectBreak()) save({debounce: true});
     renderRescue();
-    if (!rescueAvailable() || document.hidden || danceRun || praiseShowing) return;
+    if (!rescueAvailable() || document.hidden || danceRun || gameRun || praiseShowing) return;
     if (document.querySelector('.catch-ov, .fm-ov, .mission-ov, .praise-ov')) return;
     var seen = null; try{ seen = localStorage.getItem(RESCUE_SEEN_KEY); }catch(e){}
     if (seen === todayIso()) return;
@@ -3157,6 +3174,211 @@
     }
     ov.querySelector('.dance-x').addEventListener('click', function(e){ e.stopPropagation(); close(); });
     tick();
+  }
+
+  /* ---------------- 🎮 로미의 간식 받기 ----------------
+     하늘에서 떨어지는 간식을 로미가 받아먹는 게임 (직접 만든 게임). 손가락을 좌우로 움직이면 로미가 따라간다.
+     🍡 떡·🍓 딸기 +1, 💖 하트 +2, ⭐ 별 +5, 티니핑 친구 +10 · ⛈ 먹구름에 닿으면 하트 하나가 줄어든다 (하트 3개).
+     갈수록 빨라진다. 오늘 할 일을 다 해야 열린다 (보상). 최고 점수는 가족 모두에게 저장된다. */
+  var GAME_GOOD = [
+    {e: '🍡', v: 1, w: 34}, {e: '🍓', v: 1, w: 24}, {e: '💖', v: 2, w: 14}, {e: '⭐', v: 5, w: 4}
+  ];
+  var gameRun = null;
+  function gameLocked(){ return !allTodosDone(); }
+  function startGame(){
+    if (gameRun || !document.body) return;
+    if (gameLocked()){ starNote('🔒 오늘 할 일을 다 하면 게임이 열려요!', false); return; }
+    var ov = document.createElement('div');
+    ov.className = 'game-ov';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '로미의 간식 받기 게임');
+    var best = (state.gameBest && state.gameBest.score) || 0;
+    ov.innerHTML = '<canvas></canvas>'
+      + '<div class="game-hud"><span class="g-score">0</span><span class="g-lives">💖💖💖</span><span class="g-best">최고 ' + best + '점</span></div>'
+      + '<div class="game-panel g-start"><h2>🍡 로미의 간식 받기</h2>'
+      +   '<p>손가락을 왼쪽·오른쪽으로 움직여서<br>떨어지는 간식을 로미에게 먹여 주세요!</p>'
+      +   '<div class="g-items">🍡 🍓 +1 · 💖 +2 · ⭐ +5 · 티니핑 친구 +10<br>⛈ 먹구름은 피하세요! (하트 3개)</div>'
+      +   '<button type="button" class="g-go">시작!</button></div>'
+      + '<div class="game-panel g-over" hidden><h2>게임 끝!</h2><div class="g-big">0점</div><p class="g-msg"></p><button type="button" class="g-again">한 번 더!</button></div>'
+      + '<button type="button" class="game-x">나가기 ✕</button>';
+    document.body.appendChild(ov);
+    var cv = ov.querySelector('canvas'), ctx = cv.getContext('2d');
+    var scoreEl = ov.querySelector('.g-score'), livesEl = ov.querySelector('.g-lives'), bestEl = ov.querySelector('.g-best');
+    var W = 0, H = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
+    function resize(){
+      W = window.innerWidth; H = window.innerHeight;
+      cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    /* 그림: 로미와 (추가한 친구 포함) 티니핑 얼굴 */
+    function img(src){ var i = new Image(); i.src = src; return i; }
+    var romiImg = img(A('romi.jpg'));
+    var pingImgs = FAIRIES.filter(function(f){ return !f.hidden; }).map(function(f){ return {img: img(f.img), name: f.name}; });
+    var EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
+    var g = null, raf = 0, last = 0, running = false;
+    function reset(){
+      var ps = Math.max(62, Math.min(104, Math.min(W, H) * 0.15));
+      g = {score: 0, lives: 3, t: 0, spawn: 0, items: [], pops: [], px: W / 2, tx: W / 2, ps: ps, hurt: 0, chew: 0, shake: 0, clouds: []};
+      for (var i = 0; i < 4; i++) g.clouds.push({x: Math.random() * W, y: 60 + Math.random() * H * 0.4, s: 0.6 + Math.random() * 0.8, v: 8 + Math.random() * 14});
+      scoreEl.textContent = '0'; livesEl.textContent = '💖💖💖';
+    }
+    function pick(){
+      var level = 1 + g.t / 15;
+      var bad = 16 + level * 4, ping = 2.5, total = bad + ping;
+      GAME_GOOD.forEach(function(k){ total += k.w; });
+      var r = Math.random() * total;
+      if ((r -= bad) < 0) return {bad: true, e: '⛈'};
+      if ((r -= ping) < 0 && pingImgs.length) return {v: 10, ping: pingImgs[(Math.random() * pingImgs.length) | 0]};
+      for (var i = 0; i < GAME_GOOD.length; i++){ if ((r -= GAME_GOOD[i].w) < 0) return {v: GAME_GOOD[i].v, e: GAME_GOOD[i].e}; }
+      return {v: 1, e: '🍡'};
+    }
+    function spawn(){
+      var k = pick(), size = Math.max(38, Math.min(64, W * 0.09)) * (k.ping ? 1.15 : 1);
+      var level = 1 + g.t / 15;
+      g.items.push({x: size / 2 + Math.random() * (W - size), y: -size, vy: H * (0.22 + 0.035 * level) * (0.85 + Math.random() * 0.3),
+                    size: size, rot: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 1.2, k: k});
+    }
+    function pop(x, y, txt, color){ g.pops.push({x: x, y: y, txt: txt, color: color, life: 0.9}); }
+    function hit(it){
+      var py = H - g.ps * 0.75 - 24, dx = it.x - g.px, dy = it.y - py;
+      return Math.sqrt(dx * dx + dy * dy) < g.ps * 0.5 + it.size * 0.38;
+    }
+    function step(dt){
+      g.t += dt;
+      var level = 1 + g.t / 15;
+      g.spawn -= dt;
+      if (g.spawn <= 0){ spawn(); g.spawn = Math.max(0.33, 0.95 - g.t * 0.012) * (0.75 + Math.random() * 0.5); }
+      g.px += (g.tx - g.px) * Math.min(1, dt * 14);
+      g.px = Math.max(g.ps / 2, Math.min(W - g.ps / 2, g.px));
+      g.hurt = Math.max(0, g.hurt - dt); g.chew = Math.max(0, g.chew - dt); g.shake = Math.max(0, g.shake - dt);
+      g.clouds.forEach(function(c){ c.x += c.v * dt; if (c.x > W + 120) c.x = -120; });
+      for (var i = g.items.length - 1; i >= 0; i--){
+        var it = g.items[i];
+        it.y += it.vy * dt; it.rot += it.vr * dt;
+        if (hit(it)){
+          g.items.splice(i, 1);
+          if (it.k.bad){
+            if (g.hurt > 0) continue;
+            g.lives--; g.hurt = 1.2; g.shake = 0.35;
+            livesEl.textContent = '💖'.repeat(Math.max(0, g.lives)) + '🤍'.repeat(3 - Math.max(0, g.lives));
+            pop(it.x, it.y, '앗!', '#5A6B8C'); stingSound('freeze');
+            if (g.lives <= 0){ over(); return; }
+          } else {
+            g.score += it.k.v; g.chew = 0.25;
+            scoreEl.textContent = g.score;
+            pop(it.x, it.y, (it.k.ping ? it.k.ping.name + '! ' : '') + '+' + it.k.v, it.k.ping ? '#7A4DB8' : '#D6336C');
+            try{ var ac = audioCtx(); if (ac) tone(ac, 'triangle', it.k.v >= 5 ? 1318 : 880 + Math.random() * 200, ac.currentTime + 0.01, 0.12, 0.07); }catch(e){}
+          }
+          continue;
+        }
+        if (it.y - it.size > H) g.items.splice(i, 1);
+      }
+      for (var j = g.pops.length - 1; j >= 0; j--){ g.pops[j].life -= dt; g.pops[j].y -= 40 * dt; if (g.pops[j].life <= 0) g.pops.splice(j, 1); }
+    }
+    function draw(){
+      ctx.save();
+      if (g.shake > 0) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 6);
+      var bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#FFE3F0'); bg.addColorStop(0.6, '#F3E4FF'); bg.addColorStop(1, '#E3F1FF');
+      ctx.fillStyle = bg; ctx.fillRect(-20, -20, W + 40, H + 40);
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      g.clouds.forEach(function(c){
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, 46 * c.s, 18 * c.s, 0, 0, Math.PI * 2);
+        ctx.ellipse(c.x + 26 * c.s, c.y - 10 * c.s, 30 * c.s, 18 * c.s, 0, 0, Math.PI * 2);
+        ctx.ellipse(c.x - 24 * c.s, c.y - 6 * c.s, 24 * c.s, 14 * c.s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = '#FBD3E5'; ctx.fillRect(0, H - 22, W, 22);
+      g.items.forEach(function(it){
+        ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+        if (it.k.ping){
+          var r = it.size / 2;
+          ctx.beginPath(); ctx.arc(0, 0, r + 4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+          ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.clip();
+          if (it.k.ping.img.complete && it.k.ping.img.naturalWidth) ctx.drawImage(it.k.ping.img, -r, -r, r * 2, r * 2);
+          ctx.restore();
+          ctx.beginPath(); ctx.arc(0, 0, r + 4, 0, Math.PI * 2); ctx.strokeStyle = '#C9A7F5'; ctx.lineWidth = 3; ctx.stroke();
+        } else {
+          ctx.font = it.size + 'px ' + EMOJI_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(it.k.e, 0, 0);
+        }
+        ctx.restore();
+      });
+      /* 로미 */
+      var ps = g.ps * (1 + (g.chew > 0 ? Math.sin(g.chew * 40) * 0.06 : 0)), py = H - g.ps * 0.75 - 24;
+      if (!(g.hurt > 0 && Math.floor(g.hurt * 10) % 2)){
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(g.px, H - 20, ps * 0.42, 7, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(160,60,110,.18)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(g.px, py, ps / 2 + 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.beginPath(); ctx.arc(g.px, py, ps / 2, 0, Math.PI * 2); ctx.save(); ctx.clip();
+        if (romiImg.complete && romiImg.naturalWidth){
+          var iw = romiImg.naturalWidth, ih = romiImg.naturalHeight, side = Math.min(iw, ih);
+          ctx.drawImage(romiImg, (iw - side) / 2, (ih - side) * 0.2, side, side, g.px - ps / 2, py - ps / 2, ps, ps);
+        } else { ctx.fillStyle = '#FFC9DE'; ctx.fillRect(g.px - ps / 2, py - ps / 2, ps, ps); }
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(g.px, py, ps / 2 + 5, 0, Math.PI * 2); ctx.strokeStyle = '#F48FB1'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.restore();
+      }
+      g.pops.forEach(function(pp){
+        ctx.globalAlpha = Math.max(0, pp.life / 0.9);
+        ctx.font = '900 22px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.strokeText(pp.txt, pp.x, pp.y);
+        ctx.fillStyle = pp.color; ctx.fillText(pp.txt, pp.x, pp.y);
+        ctx.globalAlpha = 1;
+      });
+      ctx.restore();
+    }
+    function loop(ts){
+      if (!running) return;
+      var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+      step(dt);
+      if (running) draw();
+      raf = requestAnimationFrame(loop);
+    }
+    function play(){
+      reset();
+      ov.querySelector('.g-start').hidden = true; ov.querySelector('.g-over').hidden = true;
+      running = true; last = performance.now(); g.spawn = 0.4;
+      raf = requestAnimationFrame(loop);
+    }
+    function over(){
+      running = false; cancelAnimationFrame(raf); draw();
+      var prev = (state.gameBest && state.gameBest.score) || 0, isBest = g.score > prev;
+      if (isBest){ state.gameBest = {score: g.score, at: todayIso()}; save(); bestEl.textContent = '최고 ' + g.score + '점'; }
+      var p = ov.querySelector('.g-over');
+      p.querySelector('.g-big').textContent = g.score + '점';
+      p.querySelector('.g-msg').textContent = isBest ? '🏆 새 최고 기록! 로미가 배불러요 😋' : (g.score >= prev * 0.8 && prev ? '조금만 더 하면 최고 기록이에요! (' + prev + '점)' : '로미가 맛있게 먹었어요! 최고 기록은 ' + prev + '점');
+      p.hidden = false;
+      stingSound('end'); if (isBest) romiChime(true);
+    }
+    function close(){
+      running = false; cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', onVis);
+      gameRun = null;
+      if (ov.parentNode) ov.parentNode.removeChild(ov);
+    }
+    function aim(e){ if (g) g.tx = e.clientX; }
+    cv.addEventListener('pointerdown', aim);
+    cv.addEventListener('pointermove', function(e){ if (e.pressure > 0 || e.pointerType === 'mouse') aim(e); });
+    function onKey(e){
+      if (!g || !running) return;
+      if (e.key === 'ArrowLeft') g.tx = g.px - W * 0.12;
+      if (e.key === 'ArrowRight') g.tx = g.px + W * 0.12;
+    }
+    function onVis(){ if (document.hidden && running){ running = false; cancelAnimationFrame(raf); } else if (!document.hidden && g && g.lives > 0 && ov.querySelector('.g-start').hidden && ov.querySelector('.g-over').hidden && !running){ running = true; last = performance.now(); raf = requestAnimationFrame(loop); } }
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('visibilitychange', onVis);
+    ov.querySelector('.g-go').addEventListener('click', function(){ unlockAudio(); play(); });
+    ov.querySelector('.g-again').addEventListener('click', play);
+    ov.querySelector('.game-x').addEventListener('click', close);
+    gameRun = {close: close};
+    reset(); draw();
   }
 
   /* 💗 로미 쓰다듬기: 누르면 꼼지락 + 하트 퐁퐁 + 한마디 */
@@ -4068,6 +4290,7 @@
     /* 로미 쓰다듬기 · 오늘의 율동 */
     $('romiFaceWrap').addEventListener('click', romiPet);
     $('romiDance').addEventListener('click', function(){ unlockAudio(); startDance(); });
+    $('romiGame').addEventListener('click', function(){ unlockAudio(); startGame(); });
     setTimeout(prepareDance, 1500);     // 율동 음악을 미리 만들어 둔다
     $('romiFaceWrap').setAttribute('role', 'button');
     $('romiFaceWrap').setAttribute('aria-label', '로미 쓰다듬기');
