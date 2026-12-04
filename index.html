@@ -3590,9 +3590,15 @@
       gameRun = null;
       if (ov.parentNode) ov.parentNode.removeChild(ov);
     }
-    function aim(e){ if (g) g.tx = e.clientX; }
-    cv.addEventListener('pointerdown', aim);
-    cv.addEventListener('pointermove', function(e){ if (e.pressure > 0 || e.pointerType === 'mouse') aim(e); });
+    // 화면 어디를 눌러도/끌어도 로미가 따라온다 (iOS는 터치 pressure가 0으로 오는 기기가 있어 눌림 상태를 직접 추적)
+    var down = false;
+    function aim(x){ if (g && running) g.tx = x; }
+    function isBtn(e){ return e.target.closest && e.target.closest('button'); }
+    ov.addEventListener('pointerdown', function(e){ if (isBtn(e)) return; down = true; aim(e.clientX); });
+    ov.addEventListener('pointermove', function(e){ if (down || e.pointerType === 'mouse') aim(e.clientX); });
+    ['pointerup','pointercancel','pointerleave'].forEach(function(t){ ov.addEventListener(t, function(){ down = false; }); });
+    ov.addEventListener('touchstart', function(e){ if (isBtn(e)) return; if (e.touches[0]) aim(e.touches[0].clientX); }, {passive: true});
+    ov.addEventListener('touchmove', function(e){ if (e.touches[0]) aim(e.touches[0].clientX); if (e.cancelable) e.preventDefault(); }, {passive: false});
     function onKey(e){
       if (!g || !running) return;
       if (e.key === 'ArrowLeft') g.tx = g.px - W * 0.12;
