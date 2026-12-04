@@ -3200,6 +3200,10 @@
   }
 
   /* ---------------- 🎮 게임 고르기 ---------------- */
+  var GAME_MAX = 3;      // 게임마다 하루 3판까지
+  function playsLeft(k){ if (gameTest) return 99; var p = state.gamePlays; if (!p || p.date !== todayIso()) return GAME_MAX; return Math.max(0, GAME_MAX - (p[k] || 0)); }
+  function usePlay(k){ if (gameTest) return; var p = state.gamePlays; if (!p || p.date !== todayIso()) p = {date: todayIso()}; p[k] = (p[k] || 0) + 1; state.gamePlays = p; save(); }
+  function leftLabel(k){ var n = playsLeft(k); return gameTest ? '' : (n > 0 ? ' · 오늘 ' + n + '판 남음' : ' · 오늘은 다 했어요'); }
   var gameTest = false;   // 부모님 길게 누르기로 연 테스트 모드: 잠금 무시, 기록 저장 안 함
   function openGameMenu(test){
     gameTest = !!test;
@@ -3211,8 +3215,8 @@
     var b1 = (state.ttokBest && state.ttokBest.score) || 0, b2 = (state.gameBest && state.gameBest.score) || 0;
     ov.innerHTML = '<div class="fm-box"><div class="fm-head"><b>🎮 어떤 게임 할까요?</b><button type="button" class="fm-x" aria-label="닫기">✕</button></div>'
       + '<div class="fm-list">'
-      + '<button type="button" class="gm-btn" data-g="ttok"><span class="gm-emo">🍡</span><span><b>떡 먹은 티니핑 찾기</b><span>똑같은 티니핑들이 섞여요! 떡 먹은 친구를 찾아요 · 최고 ' + b1 + '단계</span></span></button>'
-      + '<button type="button" class="gm-btn" data-g="snack"><span class="gm-emo">🍓</span><span><b>로미의 간식 받기</b><span>떨어지는 간식을 받아먹어요 · 최고 ' + b2 + '점</span></span></button>'
+      + '<button type="button" class="gm-btn" data-g="ttok"><span class="gm-emo">🍡</span><span><b>떡 먹은 티니핑 찾기</b><span>똑같은 티니핑들이 섞여요! 떡 먹은 친구를 찾아요 · 최고 ' + b1 + '단계' + leftLabel('ttok') + '</span></span></button>'
+      + '<button type="button" class="gm-btn" data-g="snack"><span class="gm-emo">🍓</span><span><b>로미의 간식 받기</b><span>떨어지는 간식을 받아먹어요 · 최고 ' + b2 + '점' + leftLabel('snack') + '</span></span></button>'
       + '</div><div class="fm-foot">' + (gameTest ? '🧪 테스트 모드 · 기록은 저장되지 않아요' : '') + '</div></div>';
     document.body.appendChild(ov);
     function close(){ if (ov.parentNode) ov.parentNode.removeChild(ov); }
@@ -3220,8 +3224,10 @@
     ov.addEventListener('click', function(e){
       if (e.target === ov){ close(); return; }
       var b = e.target.closest('[data-g]'); if (!b) return;
+      var k = b.getAttribute('data-g');
+      if (playsLeft(k) <= 0){ starNote('오늘은 이 게임 3판 다 했어요! 내일 또 해요 👋', false); return; }
       close();
-      if (b.getAttribute('data-g') === 'ttok') startTtokGame(); else startGame();
+      if (k === 'ttok') startTtokGame(); else startGame();
     });
   }
 
@@ -3381,10 +3387,14 @@
       var p = ov.querySelector('.g-over');
       p.querySelector('.g-big').textContent = reached + '단계';
       p.querySelector('.g-msg').textContent = isBest ? '🏆 새 최고 기록! 눈이 정말 좋아요 👀' : (gameTest ? '🧪 테스트라 기록은 저장 안 했어요' : '최고 기록은 ' + prev + '단계예요. 다시 도전!');
+      var done = playsLeft('ttok') <= 0; p.querySelector('.g-again').hidden = done;
+      if (done) p.querySelector('.g-msg').textContent += ' · 오늘은 3판 다 했어요! 내일 또 해요 👋';
       p.hidden = false;
       stingSound('end'); if (isBest) romiChime(true);
     }
     function play(){
+      if (playsLeft('ttok') <= 0){ close(); return; }
+      usePlay('ttok');
       level = 1; lives = 3; livesEl.textContent = '💖💖💖';
       ov.querySelector('.g-start').hidden = true; ov.querySelector('.g-over').hidden = true;
       round();
@@ -3567,6 +3577,8 @@
       raf = requestAnimationFrame(loop);
     }
     function play(){
+      if (playsLeft('snack') <= 0){ close(); return; }
+      usePlay('snack');
       reset();
       ov.querySelector('.g-start').hidden = true; ov.querySelector('.g-over').hidden = true;
       running = true; last = performance.now(); g.spawn = 0.4;
@@ -3579,6 +3591,8 @@
       var p = ov.querySelector('.g-over');
       p.querySelector('.g-big').textContent = g.score + '점';
       p.querySelector('.g-msg').textContent = isBest ? '🏆 새 최고 기록! 로미가 배불러요 😋' : gameTest ? '🧪 테스트라 기록은 저장 안 했어요' : (g.score >= prev * 0.8 && prev ? '조금만 더 하면 최고 기록이에요! (' + prev + '점)' : '로미가 맛있게 먹었어요! 최고 기록은 ' + prev + '점');
+      var done = playsLeft('snack') <= 0; p.querySelector('.g-again').hidden = done;
+      if (done) p.querySelector('.g-msg').textContent += ' · 오늘은 3판 다 했어요! 내일 또 해요 👋';
       p.hidden = false;
       stingSound('end'); if (isBest) romiChime(true);
     }
