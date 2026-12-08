@@ -2295,7 +2295,7 @@
     var m = todaysRescue(), br = state.streakBreak;
     var dn = ['일', '월', '화', '수', '목', '금', '토'][parseIso(br.missed).getDay()];
     el.hidden = false;
-    el.innerHTML = '<span class="mc-emo">🔥</span><span class="mc-body"><span class="mc-tag">연속 살리기 미션! ' + dn + '요일을 놓쳐서 🔥 ' + br.count + '일 연속이 끊겼어요</span>'
+    el.innerHTML = '<span class="mc-emo">🔥</span><span class="mc-body"><span class="mc-tag">💖 부활권 미션! ' + dn + '요일을 놓쳐서 🔥 ' + br.count + '일 연속이 끊겼어요 · 해내면 부활권으로 다시 이어져요</span>'
       + '<span class="mc-text">' + m[0] + ' ' + esc(m[1]) + '</span></span><button type="button" class="mc-do">다 했어요!</button>';
   }
   function completeRescue(){
@@ -2308,16 +2308,16 @@
     markHistory(br.missed, 'r');
     save(); renderStreak(true); renderRescue(); renderWeek();
     romiChime(true); sparkBurst($('rescueCard') || $('streak'), 20, 2.4);
-    romiSay('🔥 연속을 살렸어요!', '🔥 ' + (br.count + add) + '일 연속 이어 가기! ' + (doneToday ? '' : '오늘 할 일도 꼭 끝내요'), 6000);
-    starNote('🔥 연속 살리기 성공! ' + (br.count + add) + '일 연속' + (doneToday ? '' : ' — 오늘 할 일을 다 하면 +1'), true);
+    romiSay('💖 부활권으로 연속을 살렸어요!', '🔥 ' + (br.count + add) + '일 연속 이어 가기! ' + (doneToday ? '' : '오늘 할 일도 꼭 끝내요'), 6000);
+    starNote('💖 부활권 획득! 🔥 다시 ' + (br.count + add) + '일 연속' + (doneToday ? '' : ' — 오늘 할 일을 다 하면 +1'), true);
   }
   function showRescuePopup(){
     var m = todaysRescue(), br = state.streakBreak;
     var ov = document.createElement('div');
     ov.className = 'mission-ov rescue';
-    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '연속 살리기 미션: ' + m[1]);
-    ov.innerHTML = '<div class="mo-bolt">🔥</div><div class="mo-title">연속 살리기 미션!</div>'
-      + '<div class="mo-sub">하루를 놓쳐서 🔥 ' + br.count + '일 연속이 끊겼어요. 이 미션을 하면 다시 이어져요!</div>'
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '부활권 미션: ' + m[1]);
+    ov.innerHTML = '<div class="mo-bolt">🔥</div><div class="mo-title">💖 부활권 미션!</div>'
+      + '<div class="mo-sub">하루를 놓쳐서 🔥 ' + br.count + '일 연속이 끊겼어요. 이 미션을 해내면 💖 부활권을 받아서 연속이 다시 이어져요!</div>'
       + '<div class="mo-emo">' + m[0] + '</div><div class="mo-text">' + esc(m[1]) + '</div>'
       + '<div class="mo-sub">기회는 한 주에 한 번이에요</div>'
       + '<div class="mo-btns"><button type="button" class="mo-later">이따 할게요</button><button type="button" class="mo-done">다 했어요!</button></div>';
