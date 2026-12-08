@@ -1467,7 +1467,7 @@
   /* 연속·도감·달성표·미션처럼 '하루 기록'은, 이 기기와 다른 기기가 둘 다 바꿨으면 서버(먼저 저장된 쪽)를 믿는다.
      → 오래된 화면으로 열린 기기가 부모가 고친 연속 일수나 다른 기기의 완료 기록을 되돌리지 못한다.
      달성표(history)는 날짜별로 합친다. */
-  var GUARDED = ['streak', 'streakBreak', 'mission', 'pass', 'rescueWeek', 'autoStickerDate', 'historyStart'];
+  var GUARDED = ['streak', 'streakBreak', 'mission', 'pass', 'rescueWeek', 'autoStickerDate', 'historyStart', 'dexWeek'];
   function mergeState(b, l, sv){
     var out = mergeObj(b, l, sv);
     ['events', 'todos', 'memos'].forEach(function(k){ out[k] = mergeList(b && b[k], l[k], sv[k]); });
@@ -2436,8 +2436,31 @@
     state.weekRules = 1;
     return true;
   }
+  /* 📅 새 주(월요일)가 되면 도감을 자동으로 비운다. 일요일 보너스까지가 한 주.
+     월요일에 못 열었어도, 이번 주에 이미 해낸 날(기록표 ✅)만큼은 다시 채워 준다 */
+  function mondayIso(iso){ var d = parseIso(iso); return addDays(iso, -((d.getDay() + 6) % 7)); }
+  function checkWeeklyDexReset(){
+    if (!state || !state.stars) return false;
+    var today = todayIso(), wk = mondayIso(today);
+    if (state.dexWeek === wk) return false;
+    state.dexWeek = wk;
+    state.stars.count = 0; state.stars.rare = []; state.stars.slots = [];
+    migrateWeekRules();
+    var h = state.history || {}, got = 0;
+    for (var d = wk; d <= today; d = addDays(d, 1)){
+      if (!h[d] || state.stars.count >= starGoal()) continue;
+      var idx = state.stars.count;
+      state.stars.count += 1;
+      setRare(idx, dayLuck(d) < RARE_CHANCE);
+      setSlotFairy(idx, newCatchFairy(idx, null));
+      if (d === today) state.autoStickerDate = today;
+      got++;
+    }
+    return true;
+  }
   function checkDailyTodoReset(saveIfChanged){
     if (migrateWeekRules() && saveIfChanged) save({debounce:true});
+    if (checkWeeklyDexReset()){ renderStars(-1); if (saveIfChanged) save({debounce:true}); }
     if (!state) return false;
     prunePastEvents(saveIfChanged);
     var today = todayIso();
