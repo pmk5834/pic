@@ -2284,8 +2284,9 @@
     var br = state && state.streakBreak, today = todayIso();
     if (!br || br.used || !br.missed) return false;
     if (state.rescueWeek === weekStartIso(today)) return false;           // 이번 주에 이미 썼음
-    var deadline = br.missed, guard = 0;                                   // 놓친 날 다음 '도전일'까지만
-    do { deadline = addDays(deadline, 1); } while (isSunday(deadline) && guard++ < 3);
+    var next = br.missed, guard = 0;                                       // 끊긴 그 주(월~토) 안에는 언제든
+    do { next = addDays(next, 1); } while (isSunday(next) && guard++ < 3);
+    var deadline = addDays(mondayIso(next), 5);
     return today > br.missed && today <= deadline;
   }
   function todaysRescue(){ var r = seededRand('rescue' + todayIso()); return RESCUES[(r() * RESCUES.length) | 0]; }
@@ -2302,8 +2303,11 @@
     var br = state.streakBreak; if (!br || !rescueAvailable()) return;
     if (!confirm('"' + todaysRescue()[1] + '" 정말 했어요?')) return;
     var today = todayIso(), doneToday = state.streak && state.streak.last === today;
-    var add = (doneToday && !isSunday(today)) ? 1 : 0;
-    state.streak = {count: br.count + add, last: doneToday ? today : br.missed, prevCount: br.count, prevLast: br.missed};
+    /* 끊긴 뒤에 새로 이어 온 날들도 합친다 (예: 월 놓침 → 화·수 성공 → 목에 미션 = 끊기기 전 + 2) */
+    var cur = state.streak || {}, since = (cur.last && cur.last > br.missed && streakInfo().count > 0) ? (parseInt(cur.count, 10) || 0) : 0;
+    var add = since;
+    state.streak = since ? {count: br.count + since, last: cur.last, prevCount: br.count + since - 1, prevLast: since > 1 ? offsetIso(-1) : br.missed}
+                         : {count: br.count, last: br.missed, prevCount: br.count, prevLast: br.missed};
     br.used = true; state.rescueWeek = weekStartIso(today);
     markHistory(br.missed, 'r');
     save(); renderStreak(true); renderRescue(); renderWeek();
