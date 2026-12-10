@@ -2342,6 +2342,17 @@
     while (guard++ < 400){ if (isSunday(x)){ x = addDays(x, -1); continue; } if (!h[x]) break; c++; x = addDays(x, -1); }
     return c;
   }
+  /* 한 번만: 기록표가 12/6부터라 12/7(월) 끊김 전 연속을 몰라서, 지난주(화 놓침 → 수~토 성공)를 기록에 채워 둔다 */
+  function seedLastWeek(){
+    if (state.seed1207) return false;
+    state.seed1207 = true;
+    var h = state.history || {};
+    if ((state.historyStart || '') >= '2026-12-06' && !h['2026-12-05'] && todayIso() <= '2026-12-12'){
+      ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'].forEach(function(d){ h[d] = 1; });
+      state.history = h; state.historyStart = '2026-12-01';
+    }
+    return true;
+  }
   function scanWeekBreak(){
     var today = todayIso(), mon = mondayIso(today), h = state.history || {}, hs = state.historyStart || today, d;
     for (d = mon; d < today; d = addDays(d, 1)) if (h[d] === 'r') return false;
@@ -2360,7 +2371,8 @@
   function checkRescue(){
     if (!state || !booted) return;
     if (detectBreak()) save({debounce: true});
-    if (!rescueAvailable() && scanWeekBreak()) save({debounce: true});
+    var sd = seedLastWeek();
+    if ((!rescueAvailable() && scanWeekBreak()) || sd) save({debounce: true});
     renderRescue();
     if (!rescueAvailable() || document.hidden || danceRun || gameRun || ttokRun || praiseShowing) return;
     if (document.querySelector('.catch-ov, .fm-ov, .mission-ov, .praise-ov')) return;
