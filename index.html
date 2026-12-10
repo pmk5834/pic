@@ -754,6 +754,8 @@
   .mission-card.rescue .mc-tag{color:#C2410C}
   .mission-ov.rescue{background:radial-gradient(circle at 50% 42%,#FFF4EC 0%,#FFC9A6 50%,#F59A7A 100%)}
   .week-row{display:flex;gap:6px;margin:10px 0 6px}
+  .week-row .wk.miss{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .week-row .wk.holding{outline:2px solid #E2789F;outline-offset:2px}
   .week-row .wk{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;background:#F8F3EF}
   .week-row .wk b{font-size:11px;font-weight:800;color:#A99A92}
   .week-row .wk i{font-style:normal;font-size:16px;line-height:1.1;min-height:18px}
@@ -2252,7 +2254,7 @@
       else if (d < state.historyStart){ cls = 'unknown'; ico = '·'; }
       else if (i === 0){ cls = 'rest'; ico = '쉼'; }
       else { cls = 'miss'; ico = '❌'; }
-      html += '<span class="wk ' + cls + '" title="' + d + '"><b>' + names[i] + '</b><i>' + ico + '</i></span>';
+      html += '<span class="wk ' + cls + '" data-d="' + d + '" title="' + d + '"><b>' + names[i] + '</b><i>' + ico + '</i></span>';
     }
     el.innerHTML = html;
   }
@@ -2283,6 +2285,7 @@
   function rescueAvailable(){
     var br = state && state.streakBreak, today = todayIso();
     if (!br || br.used || !br.missed) return false;
+    if (br.manual) return today >= br.found && today <= addDays(mondayIso(br.found), 5);   // 부모님이 준 기회: 이번 주 토요일까지
     if (state.rescueWeek === weekStartIso(today)) return false;           // 이번 주에 이미 썼음
     var next = br.missed, guard = 0;                                       // 끊긴 그 주(월~토) 안에는 언제든
     do { next = addDays(next, 1); } while (isSunday(next) && guard++ < 3);
@@ -4711,6 +4714,24 @@
     });
 
     /* 🔥 연속 일수 고치기 (부모용): 도감 제목줄의 '🔥 N일 연속' 또는 '모은 요정' 글자를 2초 길게 */
+    /* 💖 부모님이 기회 주기: 이번 주 기록표에서 ❌인 날을 2초 길게 → 그날 끊긴 연속을 부활권 미션으로 살릴 기회 */
+    onLongPress($('weekRow'), '.wk.miss', function(cell){
+      var d = cell.getAttribute('data-d'); if (!d) return;
+      var h = state.history || {}, n = 0, x = addDays(d, -1), guard = 0;
+      while (guard++ < 400){ if (isSunday(x)){ x = addDays(x, -1); continue; } if (!h[x]) break; n++; x = addDays(x, -1); }
+      var dn = ['일', '월', '화', '수', '목', '금', '토'][parseIso(d).getDay()];
+      var v = prompt(dn + '요일을 놓쳐 끊긴 연속에 💖 부활권 미션 기회를 줄까요?\n끊기기 전에 며칠 연속이었는지 넣어 주세요', String(n || ''));
+      if (v === null) return;
+      var c = parseInt(String(v).replace(/[^0-9]/g, ''), 10);
+      if (!(c >= 1 && c <= 365)){ alert('1부터 365 사이 숫자를 넣어 주세요'); return; }
+      var last = addDays(d, -1); if (isSunday(last)) last = addDays(last, -1);
+      state.streakBreak = {count: c, last: last, missed: d, found: todayIso(), manual: true};
+      try{ localStorage.removeItem(RESCUE_SEEN_KEY); }catch(e){}
+      save(); renderRescue();
+      starNote('💖 ' + dn + '요일 부활권 미션 기회를 줬어요 (이번 주 토요일까지)', true);
+      setTimeout(checkRescue, 600);
+    });
+
     onLongPress($('streak').parentNode, '#streak, #starHead', function(){
       var cur = streakInfo().count;
       var v = prompt('연속 일수를 며칠로 할까요? (0~365)\n오늘 할 일을 다 끝냈으면 오늘까지 포함한 숫자를 넣어 주세요', String(cur));
