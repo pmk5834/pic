@@ -2344,12 +2344,12 @@
   }
   /* 한 번만: 기록표가 12/6부터라 12/7(월) 끊김 전 연속을 몰라서, 지난주(화 놓침 → 수~토 성공)를 기록에 채워 둔다 */
   function seedLastWeek(){
-    if (state.seed1207) return false;
-    state.seed1207 = true;
+    if (state.seed1207b) return false;
+    state.seed1207b = true;
     var h = state.history || {};
-    if ((state.historyStart || '') >= '2026-12-06' && !h['2026-12-05'] && todayIso() <= '2026-12-12'){
+    if (!h['2026-12-05'] && !h['2026-12-04'] && todayIso() <= '2026-12-12'){
       ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'].forEach(function(d){ h[d] = 1; });
-      state.history = h; state.historyStart = '2026-12-01';
+      state.history = h; if (!state.historyStart || state.historyStart > '2026-12-01') state.historyStart = '2026-12-01';
     }
     return true;
   }
@@ -4752,6 +4752,7 @@
     /* 💖 부모님이 기회 주기: 이번 주 기록표에서 ❌인 날을 2초 길게 → 그날 끊긴 연속을 부활권 미션으로 살릴 기회 */
     onLongPress($('weekRow'), '.wk.miss', function(cell){
       var d = cell.getAttribute('data-d'); if (!d) return;
+      seedLastWeek();
       /* 끊기기 전 연속 일수는 자동으로: 그때 기억해 둔 값 → 없으면 기록표(✅)를 거꾸로 세기 */
       var br0 = state.streakBreak, c = (br0 && br0.missed === d) ? (parseInt(br0.count, 10) || 0) : 0;
       if (!c){
@@ -4759,7 +4760,8 @@
         while (guard++ < 400){ if (isSunday(x)){ x = addDays(x, -1); continue; } if (!h[x]) break; c++; x = addDays(x, -1); }
       }
       var dn = ['일', '월', '화', '수', '목', '금', '토'][parseIso(d).getDay()];
-      if (c < 1 && addDays(d, -1) < (state.historyStart || d)){
+      var pd = addDays(d, -1); if (isSunday(pd)) pd = addDays(pd, -1);
+      if (c < 1 && pd < (state.historyStart || d)){
         /* 기록표가 그 전부터 있지 않아 알 수 없을 때만 부모님께 한 번 묻는다 */
         var v = prompt(dn + '요일 전 기록이 없어서 몰라요. 끊기기 전에 며칠 연속이었나요?', '');
         if (v === null) return;
