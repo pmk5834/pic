@@ -4747,6 +4747,13 @@
         while (guard++ < 400){ if (isSunday(x)){ x = addDays(x, -1); continue; } if (!h[x]) break; c++; x = addDays(x, -1); }
       }
       var dn = ['일', '월', '화', '수', '목', '금', '토'][parseIso(d).getDay()];
+      if (c < 1 && addDays(d, -1) < (state.historyStart || d)){
+        /* 기록표가 그 전부터 있지 않아 알 수 없을 때만 부모님께 한 번 묻는다 */
+        var v = prompt(dn + '요일 전 기록이 없어서 몰라요. 끊기기 전에 며칠 연속이었나요?', '');
+        if (v === null) return;
+        c = parseInt(String(v).replace(/[^0-9]/g, ''), 10) || 0;
+        if (c > 365) c = 365;
+      }
       if (c < 1){ alert(dn + '요일 전에는 이어지던 연속이 없어서 살릴 게 없어요'); return; }
       if (!confirm(dn + '요일을 놓쳐 끊긴 🔥 ' + c + '일 연속을 💖 부활권 미션으로 살릴 기회를 줄까요?')) return;
       var last = addDays(d, -1); if (isSunday(last)) last = addDays(last, -1);
